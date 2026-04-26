@@ -1,0 +1,91 @@
+#include <Servo.h>
+
+// PINES
+// Motores CC (Tracción trasera)
+const int motorPin1 = 5;
+const int motorPin2 = 6;
+
+// Servomotor (Dirección delantera)
+Servo servoDireccion;
+const int pinServo = 9;
+
+// Sensores Ultrasónicos (posiciones Laterales)
+const int trigIzq = A0, echoIzq = A1;
+const int trigDer = A2, echoDer = A3;
+
+// Sensor de Color TCS230
+const int S0 = 2, S1 = 3, S2 = 4, S3 = 7, sensorOut = 8;
+
+void setup() {
+  // Motores y Dirección
+  pinMode(motorPin1, OUTPUT);
+  pinMode(motorPin2, OUTPUT);
+  servoDireccion.attach(pinServo);
+  servoDireccion.write(90); // Ruedas rectas
+
+  // Ultrasónicos
+  pinMode(trigIzq, OUTPUT); pinMode(echoIzq, INPUT);
+  pinMode(trigDer, OUTPUT); pinMode(echoDer, INPUT);
+
+  // Sensor de Color
+  pinMode(S0, OUTPUT); pinMode(S1, OUTPUT);
+  pinMode(S2, OUTPUT); pinMode(S3, OUTPUT);
+  pinMode(sensorOut, INPUT);
+  
+  // Configurar escala de frecuencia al 20%
+  digitalWrite(S0, HIGH); digitalWrite(S1, LOW);
+
+  Serial.begin(9600);
+}
+
+void loop() {
+  // 1. Lectura de color
+  String color = leerColor();
+
+  // 2. Lógica de dirección por color
+  if (color == "ROJO") {
+    servoDireccion.write(130); // Gira ruedas a la derecha
+  } 
+  else if (color == "VERDE") {
+    servoDireccion.write(50);  // Gira ruedas a la izquierda
+  } 
+  else {
+    servoDireccion.write(90);  // Mantener recto
+  }
+
+  // 3. Tracción (Avanzar siempre)
+  digitalWrite(motorPin1, HIGH);
+  digitalWrite(motorPin2, LOW);
+
+  // 4. Monitoreo lateral (Opcional: imprimir en consola)
+  int distI = medirDistancia(trigIzq, echoIzq);
+  int distD = medirDistancia(trigDer, echoDer);
+  
+  delay(100); 
+}
+
+// FUNCIONES 
+
+int medirDistancia(int trig, int echo) {
+  digitalWrite(trig, LOW); delayMicroseconds(2);
+  digitalWrite(trig, HIGH); delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  return pulseIn(echo, HIGH) * 0.034 / 2;
+}
+
+String leerColor() {
+  int r, g;
+
+  // Leer color Rojo
+  digitalWrite(S2, LOW); digitalWrite(S3, LOW);
+  r = pulseIn(sensorOut, LOW);
+  delay(20);
+
+  // Leer color Verde
+  digitalWrite(S2, HIGH); digitalWrite(S3, HIGH);
+  g = pulseIn(sensorOut, LOW);
+  delay(20);
+
+  if (r < g && r < b && r < 60) return "ROJO";
+  if (g < r && g < b && g < 60) return "VERDE";
+}
